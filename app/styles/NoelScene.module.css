@@ -1,0 +1,54 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap");
+
+.container {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 40px;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+}
+
+.title {
+  color: #fceea7;
+  font-size: 56px;
+  font-weight: 400;
+  letter-spacing: 6px;
+  text-shadow: 0 0 50px rgba(252, 238, 167, 0.6);
+  background: linear-gradient(to bottom, #fff, #eebb66);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-family: "Cinzel", "Times New Roman", serif;
+  opacity: 0.9;
+  margin: 0;
+}
+
+.uploadWrapper {
+  margin-top: 20px;
+  pointer-events: auto;
+  text-align: center;
+}
+
+.uploadBtn {
+  background: rgba(20, 20, 20, 0.6);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  color: #d4af37;
+  padding: 10px 25px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-size: 10px;
+  backdrop-filter: blur(5px);
+  display: inline-block;
+  transition: all 0.4s;
+}
+
+.uploadBtn:hover {
+  background: #d4af37;
+  color: #000;
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+}
