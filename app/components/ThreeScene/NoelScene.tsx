@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useMemo, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Environment } from "@react-three/drei";
 import * as THREE from "three";
 import { CONFIG, createCaneTexture, Particle } from "@/app/utils/noelUtils"; // Import utils
+import { getCachedImageBlob } from "@/app/utils/imageCache";
 import { INoelSceneProps } from "@/app/types";
 import NoelEffects from "./NoelEffects";
 import NoelUI from "./NoelUI";
@@ -149,49 +149,56 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
          particlesRef.current.push(new Particle(mesh, 'DUST', true));
     }
 
-    // --- Auto Load Random Image Album (12 Photos) ---
-    const imageCount = 52;
-    const albumSize = 12;
-    const loadedIndices = new Set<number>();
-    
-    // Helper to load random images unique
-    const loadRandomImage = () => {
-        let attempts = 0;
-        let randomIndex = -1;
-        
-        // Try to find a unique index
-        while(attempts < 20) {
-            const idx = Math.floor(Math.random() * imageCount) + 1;
-            // Skip 51 as it is known missing, and avoid duplicates
-            if (idx !== 51 && !loadedIndices.has(idx)) {
-                randomIndex = idx;
-                break;
-            }
-            attempts++;
-        }
-        
-        if (randomIndex === -1) return; // Could not find new index
-        
-        loadedIndices.add(randomIndex);
-        const imageUrl = `/images/${randomIndex}.jpg`;
 
-        new THREE.TextureLoader().load(
-            imageUrl, 
-            (t) => {
-                t.colorSpace = THREE.SRGBColorSpace;
-                if (groupRef.current) addPhotoToScene(t);
-            },
-            undefined, // onProgress
-            (err) => {
-                console.warn(`Failed to load image ${imageUrl}`, err);
-            }
-        );
+    // --- Load All Images (1 to 52, skip 51) - Staggered Queue ---
+    const loadAllImagesStaggered = async () => {
+        const imageIndices: number[] = [];
+        for (let i = 1; i <= 52; i++) {
+            // Note: User explicitly requested NOT to skip 51 if it exists, but previously code skipped it.
+            // Assuming 51 might be valid now or we just try. Original code skipped 51.
+            // User request: "not skip image 51". So we include it.
+            imageIndices.push(i);
+        }
+
+        // Process queue slowly to maintain high FPS
+        let index = 0;
+        const processQueue = () => {
+            if (index >= imageIndices.length) return;
+
+            // Load 1 image per tick
+            const idx = imageIndices[index];
+            index++;
+
+            const imageUrl = `/images/${idx}.jpg`;
+            
+            getCachedImageBlob(imageUrl)
+                .then(blob => {
+                    const objectUrl = URL.createObjectURL(blob);
+                    new THREE.TextureLoader().load(
+                        objectUrl,
+                        (t) => {
+                            t.colorSpace = THREE.SRGBColorSpace;
+                            if (groupRef.current) addPhotoToScene(t);
+                            URL.revokeObjectURL(objectUrl);
+                        },
+                        undefined, 
+                        (err) => {
+                           console.warn(`Failed to load texture for ${imageUrl}`, err);
+                        }
+                    );
+                })
+                .catch(err => {
+                    console.warn(`Failed to fetch/cache image ${imageUrl}`, err);
+                });
+            
+            // Schedule next batch
+            setTimeout(processQueue, 100); // 100ms delay between loads
+        };
+
+        processQueue();
     };
 
-    // Load multiple
-    for(let i=0; i<albumSize; i++) {
-        loadRandomImage();
-    }
+    loadAllImagesStaggered();
 
   }, [caneTexture]);
 

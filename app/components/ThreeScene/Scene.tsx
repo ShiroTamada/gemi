@@ -12,6 +12,7 @@ import NoelScene from "@/app/components/ThreeScene/NoelScene";
 import ParticleText from "@/app/components/ThreeScene/ParticleText";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import NoelResourcesPreloader from "@/app/components/ThreeScene/NoelResourcesPreloader";
 
 const ZoomGroup = ({ targetScaleRef, children }: { targetScaleRef: React.RefObject<number>, children: React.ReactNode }) => {
   const groupRef = useRef<THREE.Group>(null!);
@@ -74,6 +75,7 @@ export default function Scene() {
       )}
 
       {/* 3D Scene */}
+      <NoelResourcesPreloader />
       <Canvas camera={{ position: [0, 0, 5], fov: 60 }}>
         {gestureState.gestureMode !== MODES.NOEL && (
            <>

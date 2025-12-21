@@ -35,7 +35,8 @@ export const useHandDetection = (
         handsInstance.close();
       }
     };
-  }, [onResults]); 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); 
 
   useEffect(() => {
      if (handsRef.current) {
