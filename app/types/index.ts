@@ -15,6 +15,8 @@ export enum DetectedGesture {
   LeftRingStop = "Left: Ring Up (Stop Music)",
   LeftOpenZoomIn = "Left Open: Zoom In",
   LeftFistZoomOutSpin = "Left Fist: Zoom Out / Spin",
+  LeftThumbPinkyNext = "Left: Shaka (Next Song)",
+  LeftIndexPinkyPrev = "Left: Rock (Prev Song)",
   DoubleThumbsUpShow = "Double Thumbs Up: Show Module",
   DoubleThumbsDownHide = "Double Thumbs Down: Hide Module",
 }

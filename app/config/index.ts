@@ -108,5 +108,10 @@ export const NOEL_CONFIG = {
     treeHeight: 24,
     treeRadius: 8,
   },
-  IMAGE_COUNT: 52,
+  // IMAGE_COUNT removed in favor of dynamic loading
 };
+
+export const API_ROUTES = {
+  SONGS: "/api/songs",
+  IMAGES: "/api/images",
+} as const;

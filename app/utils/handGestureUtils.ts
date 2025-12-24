@@ -160,6 +160,14 @@ export const analyzeGestures = (results: Results): GestureAnalysis => {
            analysis.targetScale = 0.5;
            analysis.noelState.spin = true;
            analysis.detectedGesture = DetectedGesture.LeftFistZoomOutSpin;
+       } else if (isThumbUp && !indexUp && !middleUp && !ringUp && pinkyUp) {
+           // Shaka: Thumb + Pinky (+ maybe others down)
+           analysis.detectedGesture = DetectedGesture.LeftThumbPinkyNext;
+           analysis.targetScale = 1.0;
+       } else if (!isThumbUp && indexUp && !middleUp && !ringUp && pinkyUp) {
+           // Rock: Index + Pinky
+           analysis.detectedGesture = DetectedGesture.LeftIndexPinkyPrev;
+           analysis.targetScale = 1.0;
        } else {
            analysis.targetScale = 1.0;
        }

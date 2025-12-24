@@ -5,7 +5,8 @@ import { Canvas } from "@react-three/fiber";
 import { Center, OrbitControls } from "@react-three/drei";
 import { useHandGesture } from "@/app/components/hooks/useHandGesture";
 import UIControls from "@/app/components/ThreeScene/UIControls";
-import { MODES } from "@/app/config";
+import { MODES, API_ROUTES } from "@/app/config";
+import { DetectedGesture } from "@/app/types";
 import InteractiveHeartScene from "@/app/components/ThreeScene/InteractiveHeartScene";
 import CyberEarthScene from "@/app/components/ThreeScene/CyberEarthScene";
 import NoelScene from "@/app/components/ThreeScene/NoelScene";
@@ -32,17 +33,47 @@ export default function Scene() {
   const [color, setColor] = useState("#ff0000");
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  const [songs, setSongs] = useState<string[]>([]);
+  const [currentSongIndex, setCurrentSongIndex] = useState(0);
+
+  // Fetch songs on mount
+  useEffect(() => {
+    fetch(API_ROUTES.SONGS)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.songs && data.songs.length > 0) {
+          setSongs(data.songs);
+        }
+      })
+      .catch((err) => console.error("Failed to fetch songs:", err));
+  }, []);
+
   useEffect(() => {
     if (!audioRef.current) return;
 
     if (gestureState.isPlayingMusic) {
       audioRef.current.volume = 1.0;
-      audioRef.current.play().catch((e) => console.warn("Audio play failed:", e));
+      const playPromise = audioRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((e) => console.warn("Audio play failed:", e));
+      }
     } else {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
-  }, [gestureState.isPlayingMusic]);
+  }, [gestureState.isPlayingMusic, currentSongIndex]); // Re-trigger play when song changes if active
+
+  // Handle Music Navigation Gestures
+  useEffect(() => {
+     if (songs.length <= 1) return;
+
+     if (gestureState.detectedGesture === DetectedGesture.LeftThumbPinkyNext) {
+        // Wrap in setTimeout to avoid "setState synchronously in effect" warning
+        setTimeout(() => setCurrentSongIndex(prev => (prev + 1) % songs.length), 0);
+     } else if (gestureState.detectedGesture === DetectedGesture.LeftIndexPinkyPrev) {
+        setTimeout(() => setCurrentSongIndex(prev => (prev - 1 + songs.length) % songs.length), 0);
+     }
+  }, [gestureState.detectedGesture, songs.length]);
 
   return (
     <div className="relative w-full h-screen bg-black overflow-hidden">
@@ -57,8 +88,16 @@ export default function Scene() {
       {/* Background Music */}
       <audio
         ref={audioRef}
-        src="/sounds/thiep_hong_sai_ten.mp3"
-        loop
+        src={songs.length > 0 ? `/sounds/${songs[currentSongIndex]}` : ""}
+        onEnded={() => {
+           if (songs.length > 1) {
+             setCurrentSongIndex((prev) => (prev + 1) % songs.length);
+           } else {
+             // If only one song, loop is better handled manually or by attribute if fixed
+             // But here we can just replay
+             audioRef.current?.play().catch(e => console.warn("Replay failed:", e));
+           }
+        }}
       />
       
       {/* UI Controls Overlay - Controlled by Visibility Gesture */}

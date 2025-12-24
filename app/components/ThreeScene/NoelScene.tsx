@@ -3,7 +3,7 @@
 import { useEffect, useRef, useMemo, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { NOEL_CONFIG as CONFIG } from "@/app/config";
+import { NOEL_CONFIG as CONFIG, API_ROUTES } from "@/app/config";
 import { createCaneTexture, Particle } from "@/app/utils/noelUtils";
 import { getCachedImageBlob } from "@/app/utils/imageCache";
 import { INoelSceneProps } from "@/app/types";
@@ -21,6 +21,7 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
   // Internal State
   const [internalMode, setInternalMode] = useState<'TREE' | 'SCATTER' | 'FOCUS'>('TREE');
   const internalRotation = useRef({ x: 0, y: 0 });
+  const [images, setImages] = useState<string[]>([]);
 
   // Camera Setup
   useEffect(() => {
@@ -28,6 +29,16 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
     camera.position.set(0, 2, 50);
     camera.lookAt(0, 0, 0);
   }, [camera]);
+
+  // Fetch Images
+  useEffect(() => {
+    fetch(API_ROUTES.IMAGES)
+      .then(res => res.json())
+      .then(data => {
+        if (data.images) setImages(data.images);
+      })
+      .catch(err => console.error("Failed to load images list:", err));
+  }, []);
 
   // Internal Helper: Add Photo
   const addPhotoToScene = (texture: THREE.Texture, instanceIndex: number) => {
@@ -47,7 +58,7 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
       const s = 0.8;
       group.scale.set(s,s,s); // Initial scale
       
-      // Critical: Store instance ID to sync with InstancedMesh
+      // Critical: Store instance ID to sync with InstancedMesh(userData.instanceId)
       group.userData.instanceId = instanceIndex;
 
       groupRef.current.add(group);
@@ -57,9 +68,9 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
       particlesRef.current.push(p);
   };
 
-  // Init Particles
+  // Init Particles & Load Images
   useEffect(() => {
-    if (!groupRef.current) return;
+    if (!groupRef.current || images.length === 0) return;
     
     // Clear existing
     while(groupRef.current.children.length > 0){ 
@@ -151,26 +162,21 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
     }
 
 
-    // --- Load All Images (1 to 52, skip 51) - Staggered Queue ---
+    // --- Load All Images (Dynamic) - Staggered Queue ---
     let isMounted = true;
     const loadAllImagesStaggered = async () => {
-        const imageIndices: number[] = [];
-        for (let i = 1; i <= 52; i++) {
-            imageIndices.push(i);
-        }
-
         // Process queue slowly to maintain high FPS
         let index = 0;
         const processQueue = () => {
             if (!isMounted) return; 
-            if (index >= imageIndices.length) return;
+            if (index >= images.length) return;
 
             // Load 1 image per tick
-            const idx = imageIndices[index];
-            const currentInstanceIdx = index; // 0 to 51
+            const fileName = images[index];
+            const currentInstanceIdx = index; 
             index++;
 
-            const imageUrl = `/images/${idx}.jpg`;
+            const imageUrl = `/images/${fileName}`;
             
             getCachedImageBlob(imageUrl)
                 .then(blob => {
@@ -206,7 +212,7 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
     return () => {
         isMounted = false;
     };
-  }, [caneTexture]);
+  }, [caneTexture, images]); // Re-run when images are loaded
 
   // Handle Logic Updates
   useFrame((state, delta) => {
@@ -281,10 +287,12 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
       
       {/* Main Group */}
       <group ref={groupRef}>
-         <instancedMesh ref={framesRef} args={[undefined, undefined, 52]}>
-            <boxGeometry args={[1.4, 1.4, 0.05]} />
-            <meshStandardMaterial color={CONFIG.colors.champagneGold} metalness={1.0} roughness={0.1} />
-         </instancedMesh>
+         {images.length > 0 && (
+            <instancedMesh ref={framesRef} args={[undefined, undefined, images.length]}>
+                <boxGeometry args={[1.4, 1.4, 0.05]} />
+                <meshStandardMaterial color={CONFIG.colors.champagneGold} metalness={1.0} roughness={0.1} />
+            </instancedMesh>
+         )}
       </group>
 
       {/* Effects */}
