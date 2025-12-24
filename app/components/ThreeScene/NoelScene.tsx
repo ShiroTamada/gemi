@@ -14,6 +14,7 @@ import NoelUI from "./NoelUI";
 export default function NoelScene({ rotationCoords, handDistance, isHandDetected, noelState }: INoelSceneProps) {
   const { camera } = useThree();
   const groupRef = useRef<THREE.Group>(null!);
+  const framesRef = useRef<THREE.InstancedMesh>(null!);
   const particlesRef = useRef<Particle[]>([]);
   const caneTexture = useMemo(() => createCaneTexture(), []);
   
@@ -29,31 +30,30 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
   }, [camera]);
 
   // Internal Helper: Add Photo
-  const addPhotoToScene = (texture: THREE.Texture) => {
+  const addPhotoToScene = (texture: THREE.Texture, instanceIndex: number) => {
       if (!groupRef.current) return;
 
-      const frameGeo = new THREE.BoxGeometry(1.4, 1.4, 0.05);
-      const frameMat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 1.0, roughness: 0.1 });
-      const frame = new THREE.Mesh(frameGeo, frameMat);
+      // NOTE: Frame is now handled by InstancedMesh (framesRef)
+      // We only create the photo plane here.
 
       const photoGeo = new THREE.PlaneGeometry(1.2, 1.2);
-      const photoMat = new THREE.MeshBasicMaterial({ map: texture });
+      const photoMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
       const photo = new THREE.Mesh(photoGeo, photoMat);
       photo.position.z = 0.04;
 
       const group = new THREE.Group();
-      group.add(frame);
       group.add(photo);
       
       const s = 0.8;
       group.scale.set(s,s,s); // Initial scale
       
+      // Critical: Store instance ID to sync with InstancedMesh
+      group.userData.instanceId = instanceIndex;
+
       groupRef.current.add(group);
       
       // Add to particle system
       const p = new Particle(group, 'PHOTO', false);
-      // Force it to match current mode positions if needed, or let update handle it
-      // p.update will run next frame
       particlesRef.current.push(p);
   };
 
@@ -152,34 +152,36 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
 
 
     // --- Load All Images (1 to 52, skip 51) - Staggered Queue ---
+    let isMounted = true;
     const loadAllImagesStaggered = async () => {
         const imageIndices: number[] = [];
         for (let i = 1; i <= 52; i++) {
-            // Note: User explicitly requested NOT to skip 51 if it exists, but previously code skipped it.
-            // Assuming 51 might be valid now or we just try. Original code skipped 51.
-            // User request: "not skip image 51". So we include it.
             imageIndices.push(i);
         }
 
         // Process queue slowly to maintain high FPS
         let index = 0;
         const processQueue = () => {
+            if (!isMounted) return; 
             if (index >= imageIndices.length) return;
 
             // Load 1 image per tick
             const idx = imageIndices[index];
+            const currentInstanceIdx = index; // 0 to 51
             index++;
 
             const imageUrl = `/images/${idx}.jpg`;
             
             getCachedImageBlob(imageUrl)
                 .then(blob => {
+                    if (!isMounted) return;
                     const objectUrl = URL.createObjectURL(blob);
                     new THREE.TextureLoader().load(
                         objectUrl,
                         (t) => {
+                            if (!isMounted) return;
                             t.colorSpace = THREE.SRGBColorSpace;
-                            if (groupRef.current) addPhotoToScene(t);
+                            if (groupRef.current) addPhotoToScene(t, currentInstanceIdx);
                             URL.revokeObjectURL(objectUrl);
                         },
                         undefined, 
@@ -193,7 +195,7 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
                 });
             
             // Schedule next batch
-            setTimeout(processQueue, 100); // 100ms delay between loads
+            if (isMounted) setTimeout(processQueue, 100);
         };
 
         processQueue();
@@ -201,6 +203,9 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
 
     loadAllImagesStaggered();
 
+    return () => {
+        isMounted = false;
+    };
   }, [caneTexture]);
 
   // Handle Logic Updates
@@ -250,7 +255,18 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
         // Update Particles
         particlesRef.current.forEach(p => {
             p.update(delta, internalMode, null, state.clock.elapsedTime, invMatrix);
+            
+            // SYNC INSTANCED FRAMES
+            if (p.type === 'PHOTO') {
+                const group = p.mesh as THREE.Group;
+                const id = group.userData.instanceId;
+                if (typeof id === 'number' && framesRef.current) {
+                    framesRef.current.setMatrixAt(id, group.matrix); // Use local matrix relative to groupRef
+                }
+            }
         });
+        
+        if (framesRef.current) framesRef.current.instanceMatrix.needsUpdate = true;
     }
   });
 
@@ -264,7 +280,12 @@ export default function NoelScene({ rotationCoords, handDistance, isHandDetected
       <directionalLight position={[0, 0, 50]} intensity={0.8} color="#ffeebb" />
       
       {/* Main Group */}
-      <group ref={groupRef} />
+      <group ref={groupRef}>
+         <instancedMesh ref={framesRef} args={[undefined, undefined, 52]}>
+            <boxGeometry args={[1.4, 1.4, 0.05]} />
+            <meshStandardMaterial color={CONFIG.colors.champagneGold} metalness={1.0} roughness={0.1} />
+         </instancedMesh>
+      </group>
 
       {/* Effects */}
       <NoelEffects />

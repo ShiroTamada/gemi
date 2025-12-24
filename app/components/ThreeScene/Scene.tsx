@@ -70,7 +70,8 @@ export default function Scene() {
           isActive={gestureState.isHandDetected}
           gestureMode={gestureState.gestureMode}
           setGestureMode={gestureState.setGestureMode}
-          detectedGesture={`${gestureState.detectedGesture} (${Math.round(gestureState.handOpenness * 100)}%)`}
+          detectedGesture={gestureState.detectedGesture}
+          handOpenness={gestureState.handOpenness}
         />
       )}
 
