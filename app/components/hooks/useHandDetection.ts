@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Hands, Results } from "@mediapipe/hands";
-import { env } from "@/app/config/env";
+import type { Hands, Results } from "@mediapipe/hands";
+import { env } from "@/app/config";
 
 export const useHandDetection = (
   onResults: (results: Results) => void
@@ -43,7 +43,5 @@ export const useHandDetection = (
          handsRef.current.onResults(onResults);
      }
   }, [onResults]);
-
-
   return handsRef;
 };

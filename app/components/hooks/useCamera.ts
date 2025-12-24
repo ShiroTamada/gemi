@@ -1,5 +1,5 @@
 import { RefObject, useEffect, useRef } from "react";
-import { Camera } from "@mediapipe/camera_utils";
+import type { Camera } from "@mediapipe/camera_utils";
 
 export const useCamera = (
   videoRef: RefObject<HTMLVideoElement | null>,

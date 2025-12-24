@@ -1,5 +1,5 @@
 import React, { FC } from "react";
-import { MENU_ITEMS } from "@/app/config/menu";
+import { MENU_ITEMS } from "@/app/config";
 import { UIControlsProps } from "@/app/types";
 
 const UIControls: FC<UIControlsProps> = ({ color, setColor, status, isActive, gestureMode, setGestureMode, detectedGesture }) => {

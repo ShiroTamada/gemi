@@ -5,7 +5,7 @@ import { Canvas } from "@react-three/fiber";
 import { Center, OrbitControls } from "@react-three/drei";
 import { useHandGesture } from "@/app/components/hooks/useHandGesture";
 import UIControls from "@/app/components/ThreeScene/UIControls";
-import { MODES } from "@/app/config/menu";
+import { MODES } from "@/app/config";
 import InteractiveHeartScene from "@/app/components/ThreeScene/InteractiveHeartScene";
 import CyberEarthScene from "@/app/components/ThreeScene/CyberEarthScene";
 import NoelScene from "@/app/components/ThreeScene/NoelScene";

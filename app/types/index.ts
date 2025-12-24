@@ -1,6 +1,6 @@
-import { ChangeEvent, RefObject } from "react";
+import { RefObject } from "react";
 
-import { MENU_ITEMS } from "@/app/config/menu";
+import { MENU_ITEMS } from "@/app/config";
 
 export type GestureMode = (typeof MENU_ITEMS)[number]["id"];
 

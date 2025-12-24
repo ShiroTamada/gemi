@@ -3,7 +3,8 @@
 import { useEffect, useRef, useMemo, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { CONFIG, createCaneTexture, Particle } from "@/app/utils/noelUtils"; // Import utils
+import { NOEL_CONFIG as CONFIG } from "@/app/config";
+import { createCaneTexture, Particle } from "@/app/utils/noelUtils";
 import { getCachedImageBlob } from "@/app/utils/imageCache";
 import { INoelSceneProps } from "@/app/types";
 import NoelEffects from "./NoelEffects";

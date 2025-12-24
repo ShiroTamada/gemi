@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject, useCallback } from "react";
 import { GestureMode } from "@/app/types";
-import { MODES } from "@/app/config/menu";
-import { DEFAULT_TEXT_CONTENT } from "@/app/config/content";
+import { MODES, DEFAULT_TEXT_CONTENT } from "@/app/config";
+
 import type { Results } from "@mediapipe/hands";
 import { useCamera } from "@/app/components/hooks/useCamera";
 import { useHandDetection } from "@/app/components/hooks/useHandDetection";

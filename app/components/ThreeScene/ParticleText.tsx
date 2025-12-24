@@ -5,8 +5,8 @@ import * as THREE from "three";
 import { useFrame, useLoader, extend } from "@react-three/fiber";
 import { FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
-import { DEFAULT_TEXT_CONTENT } from "@/app/config/content";
-import { env } from "@/app/config/env";
+import { DEFAULT_TEXT_CONTENT, env } from "@/app/config";
+
 import { IParticleTextProps } from "@/app/types";
 
 extend({ TextGeometry });

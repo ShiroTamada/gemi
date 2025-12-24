@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Cinzel } from "next/font/google";
 import "@/app/styles/globals.css";
-import { SEO_CONFIG } from "@/app/config/seo";
+import { SEO_CONFIG } from "@/app/config";
 import { ReactNode } from "react";
 
 
