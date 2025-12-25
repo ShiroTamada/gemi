@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, Suspense} from "react";
+import { useRef, useState, useEffect, Suspense, RefObject, ReactNode} from "react";
 import { Canvas } from "@react-three/fiber";
 import { Center, OrbitControls } from "@react-three/drei";
 import { useHandGesture } from "@/app/components/hooks/useHandGesture";
@@ -15,7 +15,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import NoelResourcesPreloader from "@/app/components/ThreeScene/NoelResourcesPreloader";
 
-const ZoomGroup = ({ targetScaleRef, children }: { targetScaleRef: React.RefObject<number>, children: React.ReactNode }) => {
+const ZoomGroup = ({ targetScaleRef, children }: { targetScaleRef: RefObject<number>, children: ReactNode }) => {
   const groupRef = useRef<THREE.Group>(null!);
   useFrame((state, delta) => {
     if (groupRef.current && targetScaleRef.current !== null) {
